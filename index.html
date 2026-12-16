@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>HGSS 努力値カウンター Safari版</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--line:#dce1e8;--text:#15171a;--muted:#6b7280;--blue:#2f6fe4;--soft:#eef4ff;--red:#b63d3d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 10px 40px}
+h1{font-size:24px;margin:4px 0 6px}h2{font-size:22px;margin:0}h3{font-size:16px;margin:0 0 9px}
+.intro{font-size:13px;line-height:1.55;color:var(--muted);margin-bottom:10px}
+.tabradio{position:absolute;opacity:0;pointer-events:none}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.tabs label{min-height:50px;border:2px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;cursor:pointer}
+#tab-hp:checked~.tabs label[for=tab-hp],#tab-atk:checked~.tabs label[for=tab-atk],#tab-def:checked~.tabs label[for=tab-def],#tab-spa:checked~.tabs label[for=tab-spa],#tab-spd:checked~.tabs label[for=tab-spd],#tab-spe:checked~.tabs label[for=tab-spe]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{display:none}
+#tab-hp:checked~.panels #panel-hp,#tab-atk:checked~.panels #panel-atk,#tab-def:checked~.panels #panel-def,#tab-spa:checked~.panels #panel-spa,#tab-spd:checked~.panels #panel-spd,#tab-spe:checked~.panels #panel-spe{display:block}
+.headline,.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin:10px 0}
+.headline{display:flex;justify-content:space-between;align-items:center}
+.eyebrow,.sub,.earned,.vitlabel{font-size:12px;color:var(--muted);line-height:1.5}
+.ev{font-size:20px;font-weight:950;color:var(--blue)}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toggles label{min-height:56px;border:2px solid var(--line);border-radius:13px;padding:9px 10px;display:flex;align-items:center;justify-content:space-between;font-weight:850;background:#fff}
+.toggles input{width:22px;height:22px;accent-color:var(--blue)}
+.vitlabel{margin:10px 0 5px;font-weight:800}
+select{width:100%;min-height:50px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:0 10px;font-size:16px}
+.place{font-size:18px}.targets{font-size:14px;margin-top:6px}
+.map{display:flex;min-height:50px;align-items:center;justify-content:center;margin-top:10px;background:#17191d;color:#fff;text-decoration:none;border-radius:12px;font-weight:850}
+.cond{font-size:13px;line-height:1.55;background:#f7f9fc;border-radius:11px;padding:9px 10px}
+.mon{border:2px solid #cfd6e0;border-radius:16px;padding:12px;margin-top:10px;background:#fff}
+.monhead{display:flex;justify-content:space-between;gap:10px}.monname{font-size:20px;font-weight:950}.gain{font-size:18px;font-weight:950;color:var(--blue)}
+.taphelp{text-align:center;color:var(--blue);font-size:13px;font-weight:900;margin:12px 0 7px}
+.countrow{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px}
+button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touch-action:manipulation;cursor:pointer}
+.minus,.plus{min-height:68px;border-radius:14px;font-size:20px;font-weight:950}
+.minus{background:#edf0f4}.plus{background:var(--blue);color:#fff}
+.count{min-height:68px;border-radius:14px;background:#f7f8fb;display:flex;flex-direction:column;align-items:center;justify-content:center}.count strong{font-size:28px}.count span{font-size:11px;color:var(--muted)}
+.earned{margin-top:7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}.actions button{min-height:50px;border-radius:11px;font-weight:850}.undo{background:#edf0f4}.reset{background:#f8e8e8;color:var(--red)}
+.status{text-align:center;font-weight:900;margin-top:10px}
+@media(max-width:420px){.toggles{grid-template-columns:1fr}.countrow{grid-template-columns:1fr 1.15fr 1fr}.minus,.plus{min-height:72px}}
+</style>
+</head>
+<body>
+<main>
+<h1>HGSS 努力値カウンター Safari版</h1>
+<p class="intro">Safariで使う前提の簡易版。入力欄なし。倒したら「＋1匹」、間違えたら「−1」を押します。</p>
+<input class="tabradio" type="radio" name="stat" id="tab-hp" value="hp" onchange="selectStat('hp')">
+<input class="tabradio" type="radio" name="stat" id="tab-atk" value="atk" checked onchange="selectStat('atk')">
+<input class="tabradio" type="radio" name="stat" id="tab-def" value="def" onchange="selectStat('def')">
+<input class="tabradio" type="radio" name="stat" id="tab-spa" value="spa" onchange="selectStat('spa')">
+<input class="tabradio" type="radio" name="stat" id="tab-spd" value="spd" onchange="selectStat('spd')">
+<input class="tabradio" type="radio" name="stat" id="tab-spe" value="spe" onchange="selectStat('spe')">
+<div class="tabs">
+<label for="tab-hp">HP</label>
+<label for="tab-atk">攻撃</label>
+<label for="tab-def">防御</label>
+<label for="tab-spa">特攻</label>
+<label for="tab-spd">特防</label>
+<label for="tab-spe">素早さ</label>
+</div>
+<div class="panels">
+
+    <section class="panel" id="panel-hp">
+      <div class="headline">
+        <div>
+          <div class="eyebrow">選択中</div>
+          <h2>HP</h2>
+        </div>
+        <div class="ev"><span id="hp-total">0</span> / 252</div>
+      </div>
+
+      <div class="box">
+        <h3>条件</h3>
+        <div class="toggles">
+          <label><input type="checkbox" id="hp-pokerus" checked onchange="settingChanged('hp')"><span>ポケルス</span><b id="hp-pokerus-txt">ON</b></label>
+          <label><input type="checkbox" id="hp-power" checked onchange="settingChanged('hp')"><span>パワーウエイト</span><b id="hp-power-txt">ON</b></label>
+        </div>
+        <div class="vitlabel">マックスアップを使った数</div>
+        <select id="hp-vit" onchange="vitChanged('hp')"><option value="0">使っていない</option><option value="1">1個（+10）</option><option value="2">2個（+20）</option><option value="3">3個（+30）</option><option value="4">4個（+40）</option><option value="5">5個（+50）</option><option value="6">6個（+60）</option><option value="7">7個（+70）</option><option value="8">8個（+80）</option><option value="9">9個（+90）</option><option value="10">10個（+100）</option></select>
+      </div>
+
+      <div class="box">
+        <h3>どこで何を倒す？</h3>
+        <div class="place"><b>ヤドンのいど B1F（水上）</b></div>
+        <div class="targets"><b>倒す：</b>ヤドン</div>
+        <a class="map" href="https://archives.bulbagarden.net/wiki/File:Slowpoke_Well_B1F_HGSS.png" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
+      </div>
+
+      <div class="box">
+        <h3>何を何匹倒した？</h3>
+        <div class="cond" id="hp-cond"></div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">ヤドン</div>
+              <div class="sub">出現率 100% / 基本 HP+1</div>
+            </div>
+            <div class="gain">次 +<span id="hp-gain-0">1</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('hp',0,-1)">−1</button>
+            <div class="count"><strong id="hp-count-0">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('hp',0,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="hp-earned-0">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="actions">
+          <button type="button" class="undo" onclick="undoLast('hp')">最後の1匹を戻す</button>
+          <button type="button" class="reset" onclick="resetStat('hp')">この能力をリセット</button>
+        </div>
+        <div class="status" id="hp-status">残り 252</div>
+      </div>
+    </section>
+    
+
+    <section class="panel" id="panel-atk">
+      <div class="headline">
+        <div>
+          <div class="eyebrow">選択中</div>
+          <h2>攻撃</h2>
+        </div>
+        <div class="ev"><span id="atk-total">0</span> / 252</div>
+      </div>
+
+      <div class="box">
+        <h3>条件</h3>
+        <div class="toggles">
+          <label><input type="checkbox" id="atk-pokerus" checked onchange="settingChanged('atk')"><span>ポケルス</span><b id="atk-pokerus-txt">ON</b></label>
+          <label><input type="checkbox" id="atk-power" checked onchange="settingChanged('atk')"><span>パワーリスト</span><b id="atk-power-txt">ON</b></label>
+        </div>
+        <div class="vitlabel">タウリンを使った数</div>
+        <select id="atk-vit" onchange="vitChanged('atk')"><option value="0">使っていない</option><option value="1">1個（+10）</option><option value="2">2個（+20）</option><option value="3">3個（+30）</option><option value="4">4個（+40）</option><option value="5">5個（+50）</option><option value="6">6個（+60）</option><option value="7">7個（+70）</option><option value="8">8個（+80）</option><option value="9">9個（+90）</option><option value="10">10個（+100）</option></select>
+      </div>
+
+      <div class="box">
+        <h3>どこで何を倒す？</h3>
+        <div class="place"><b>42番道路（水上）</b></div>
+        <div class="targets"><b>倒す：</b>トサキント / アズマオウ</div>
+        <a class="map" href="https://archives.bulbagarden.net/wiki/File:Johto_Route_42_HGSS.png" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
+      </div>
+
+      <div class="box">
+        <h3>何を何匹倒した？</h3>
+        <div class="cond" id="atk-cond"></div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">トサキント</div>
+              <div class="sub">出現率 90% / 基本 攻撃+1</div>
+            </div>
+            <div class="gain">次 +<span id="atk-gain-0">1</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('atk',0,-1)">−1</button>
+            <div class="count"><strong id="atk-count-0">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('atk',0,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="atk-earned-0">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">アズマオウ</div>
+              <div class="sub">出現率 10% / 基本 攻撃+2</div>
+            </div>
+            <div class="gain">次 +<span id="atk-gain-1">2</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('atk',1,-1)">−1</button>
+            <div class="count"><strong id="atk-count-1">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('atk',1,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="atk-earned-1">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="actions">
+          <button type="button" class="undo" onclick="undoLast('atk')">最後の1匹を戻す</button>
+          <button type="button" class="reset" onclick="resetStat('atk')">この能力をリセット</button>
+        </div>
+        <div class="status" id="atk-status">残り 252</div>
+      </div>
+    </section>
+    
+
+    <section class="panel" id="panel-def">
+      <div class="headline">
+        <div>
+          <div class="eyebrow">選択中</div>
+          <h2>防御</h2>
+        </div>
+        <div class="ev"><span id="def-total">0</span> / 252</div>
+      </div>
+
+      <div class="box">
+        <h3>条件</h3>
+        <div class="toggles">
+          <label><input type="checkbox" id="def-pokerus" checked onchange="settingChanged('def')"><span>ポケルス</span><b id="def-pokerus-txt">ON</b></label>
+          <label><input type="checkbox" id="def-power" checked onchange="settingChanged('def')"><span>パワーベルト</span><b id="def-power-txt">ON</b></label>
+        </div>
+        <div class="vitlabel">ブロムヘキシンを使った数</div>
+        <select id="def-vit" onchange="vitChanged('def')"><option value="0">使っていない</option><option value="1">1個（+10）</option><option value="2">2個（+20）</option><option value="3">3個（+30）</option><option value="4">4個（+40）</option><option value="5">5個（+50）</option><option value="6">6個（+60）</option><option value="7">7個（+70）</option><option value="8">8個（+80）</option><option value="9">9個（+90）</option><option value="10">10個（+100）</option></select>
+      </div>
+
+      <div class="box">
+        <h3>どこで何を倒す？</h3>
+        <div class="place"><b>くらやみのほらあな（31番道路側）</b></div>
+        <div class="targets"><b>倒す：</b>イシツブテ</div>
+        <a class="map" href="https://bulbapedia.bulbagarden.net/wiki/Dark_Cave" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
+      </div>
+
+      <div class="box">
+        <h3>何を何匹倒した？</h3>
+        <div class="cond" id="def-cond"></div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">イシツブテ</div>
+              <div class="sub">出現率 約60% / 基本 防御+1</div>
+            </div>
+            <div class="gain">次 +<span id="def-gain-0">1</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('def',0,-1)">−1</button>
+            <div class="count"><strong id="def-count-0">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('def',0,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="def-earned-0">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="actions">
+          <button type="button" class="undo" onclick="undoLast('def')">最後の1匹を戻す</button>
+          <button type="button" class="reset" onclick="resetStat('def')">この能力をリセット</button>
+        </div>
+        <div class="status" id="def-status">残り 252</div>
+      </div>
+    </section>
+    
+
+    <section class="panel" id="panel-spa">
+      <div class="headline">
+        <div>
+          <div class="eyebrow">選択中</div>
+          <h2>特攻</h2>
+        </div>
+        <div class="ev"><span id="spa-total">0</span> / 252</div>
+      </div>
+
+      <div class="box">
+        <h3>条件</h3>
+        <div class="toggles">
+          <label><input type="checkbox" id="spa-pokerus" checked onchange="settingChanged('spa')"><span>ポケルス</span><b id="spa-pokerus-txt">ON</b></label>
+          <label><input type="checkbox" id="spa-power" checked onchange="settingChanged('spa')"><span>パワーレンズ</span><b id="spa-power-txt">ON</b></label>
+        </div>
+        <div class="vitlabel">リゾチウムを使った数</div>
+        <select id="spa-vit" onchange="vitChanged('spa')"><option value="0">使っていない</option><option value="1">1個（+10）</option><option value="2">2個（+20）</option><option value="3">3個（+30）</option><option value="4">4個（+40）</option><option value="5">5個（+50）</option><option value="6">6個（+60）</option><option value="7">7個（+70）</option><option value="8">8個（+80）</option><option value="9">9個（+90）</option><option value="10">10個（+100）</option></select>
+      </div>
+
+      <div class="box">
+        <h3>どこで何を倒す？</h3>
+        <div class="place"><b>35番道路の池（水上）</b></div>
+        <div class="targets"><b>倒す：</b>コダック / ゴルダック</div>
+        <a class="map" href="https://archives.bulbagarden.net/wiki/File:Johto_Route_35_HGSS.png" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
+      </div>
+
+      <div class="box">
+        <h3>何を何匹倒した？</h3>
+        <div class="cond" id="spa-cond"></div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">コダック</div>
+              <div class="sub">出現率 90% / 基本 特攻+1</div>
+            </div>
+            <div class="gain">次 +<span id="spa-gain-0">1</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('spa',0,-1)">−1</button>
+            <div class="count"><strong id="spa-count-0">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('spa',0,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="spa-earned-0">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">ゴルダック</div>
+              <div class="sub">出現率 10% / 基本 特攻+2</div>
+            </div>
+            <div class="gain">次 +<span id="spa-gain-1">2</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('spa',1,-1)">−1</button>
+            <div class="count"><strong id="spa-count-1">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('spa',1,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="spa-earned-1">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="actions">
+          <button type="button" class="undo" onclick="undoLast('spa')">最後の1匹を戻す</button>
+          <button type="button" class="reset" onclick="resetStat('spa')">この能力をリセット</button>
+        </div>
+        <div class="status" id="spa-status">残り 252</div>
+      </div>
+    </section>
+    
+
+    <section class="panel" id="panel-spd">
+      <div class="headline">
+        <div>
+          <div class="eyebrow">選択中</div>
+          <h2>特防</h2>
+        </div>
+        <div class="ev"><span id="spd-total">0</span> / 252</div>
+      </div>
+
+      <div class="box">
+        <h3>条件</h3>
+        <div class="toggles">
+          <label><input type="checkbox" id="spd-pokerus" checked onchange="settingChanged('spd')"><span>ポケルス</span><b id="spd-pokerus-txt">ON</b></label>
+          <label><input type="checkbox" id="spd-power" checked onchange="settingChanged('spd')"><span>パワーバンド</span><b id="spd-power-txt">ON</b></label>
+        </div>
+        <div class="vitlabel">キトサンを使った数</div>
+        <select id="spd-vit" onchange="vitChanged('spd')"><option value="0">使っていない</option><option value="1">1個（+10）</option><option value="2">2個（+20）</option><option value="3">3個（+30）</option><option value="4">4個（+40）</option><option value="5">5個（+50）</option><option value="6">6個（+60）</option><option value="7">7個（+70）</option><option value="8">8個（+80）</option><option value="9">9個（+90）</option><option value="10">10個（+100）</option></select>
+      </div>
+
+      <div class="box">
+        <h3>どこで何を倒す？</h3>
+        <div class="place"><b>40番水道（水上）</b></div>
+        <div class="targets"><b>倒す：</b>メノクラゲ / ドククラゲ</div>
+        <a class="map" href="https://bulbapedia.bulbagarden.net/wiki/Johto_Route_40" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
+      </div>
+
+      <div class="box">
+        <h3>何を何匹倒した？</h3>
+        <div class="cond" id="spd-cond"></div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">メノクラゲ</div>
+              <div class="sub">出現率 90% / 基本 特防+1</div>
+            </div>
+            <div class="gain">次 +<span id="spd-gain-0">1</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('spd',0,-1)">−1</button>
+            <div class="count"><strong id="spd-count-0">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('spd',0,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="spd-earned-0">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">ドククラゲ</div>
+              <div class="sub">出現率 10% / 基本 特防+2</div>
+            </div>
+            <div class="gain">次 +<span id="spd-gain-1">2</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('spd',1,-1)">−1</button>
+            <div class="count"><strong id="spd-count-1">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('spd',1,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="spd-earned-1">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="actions">
+          <button type="button" class="undo" onclick="undoLast('spd')">最後の1匹を戻す</button>
+          <button type="button" class="reset" onclick="resetStat('spd')">この能力をリセット</button>
+        </div>
+        <div class="status" id="spd-status">残り 252</div>
+      </div>
+    </section>
+    
+
+    <section class="panel" id="panel-spe">
+      <div class="headline">
+        <div>
+          <div class="eyebrow">選択中</div>
+          <h2>素早さ</h2>
+        </div>
+        <div class="ev"><span id="spe-total">0</span> / 252</div>
+      </div>
+
+      <div class="box">
+        <h3>条件</h3>
+        <div class="toggles">
+          <label><input type="checkbox" id="spe-pokerus" checked onchange="settingChanged('spe')"><span>ポケルス</span><b id="spe-pokerus-txt">ON</b></label>
+          <label><input type="checkbox" id="spe-power" checked onchange="settingChanged('spe')"><span>パワーアンクル</span><b id="spe-power-txt">ON</b></label>
+        </div>
+        <div class="vitlabel">インドメタシンを使った数</div>
+        <select id="spe-vit" onchange="vitChanged('spe')"><option value="0">使っていない</option><option value="1">1個（+10）</option><option value="2">2個（+20）</option><option value="3">3個（+30）</option><option value="4">4個（+40）</option><option value="5">5個（+50）</option><option value="6">6個（+60）</option><option value="7">7個（+70）</option><option value="8">8個（+80）</option><option value="9">9個（+90）</option><option value="10">10個（+100）</option></select>
+      </div>
+
+      <div class="box">
+        <h3>どこで何を倒す？</h3>
+        <div class="place"><b>フスベシティ（水上）</b></div>
+        <div class="targets"><b>倒す：</b>コイキング</div>
+        <a class="map" href="https://bulbapedia.bulbagarden.net/wiki/Blackthorn_City" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
+      </div>
+
+      <div class="box">
+        <h3>何を何匹倒した？</h3>
+        <div class="cond" id="spe-cond"></div>
+        
+        <div class="mon">
+          <div class="monhead">
+            <div>
+              <div class="monname">コイキング</div>
+              <div class="sub">出現率 100% / 基本 素早さ+1</div>
+            </div>
+            <div class="gain">次 +<span id="spe-gain-0">1</span></div>
+          </div>
+          <div class="taphelp">倒したら「＋1匹」をタップ</div>
+          <div class="countrow">
+            <button type="button" class="minus" onclick="changeCount('spe',0,-1)">−1</button>
+            <div class="count"><strong id="spe-count-0">0</strong><span>匹</span></div>
+            <button type="button" class="plus" onclick="changeCount('spe',0,1)">＋1匹</button>
+          </div>
+          <div class="earned" id="spe-earned-0">このポケモンから獲得：0</div>
+        </div>
+        
+        <div class="actions">
+          <button type="button" class="undo" onclick="undoLast('spe')">最後の1匹を戻す</button>
+          <button type="button" class="reset" onclick="resetStat('spe')">この能力をリセット</button>
+        </div>
+        <div class="status" id="spe-status">残り 252</div>
+      </div>
+    </section>
+    
+</div>
+</main>
+
+<script>
+const CFG={"hp": {"key": "hp", "name": "HP", "vitamin": "マックスアップ", "power": "パワーウエイト", "place": "ヤドンのいど B1F（水上）", "map": "https://archives.bulbagarden.net/wiki/File:Slowpoke_Well_B1F_HGSS.png", "mons": [{"name": "ヤドン", "base": 1, "rate": "100%"}]}, "atk": {"key": "atk", "name": "攻撃", "vitamin": "タウリン", "power": "パワーリスト", "place": "42番道路（水上）", "map": "https://archives.bulbagarden.net/wiki/File:Johto_Route_42_HGSS.png", "mons": [{"name": "トサキント", "base": 1, "rate": "90%"}, {"name": "アズマオウ", "base": 2, "rate": "10%"}]}, "def": {"key": "def", "name": "防御", "vitamin": "ブロムヘキシン", "power": "パワーベルト", "place": "くらやみのほらあな（31番道路側）", "map": "https://bulbapedia.bulbagarden.net/wiki/Dark_Cave", "mons": [{"name": "イシツブテ", "base": 1, "rate": "約60%"}]}, "spa": {"key": "spa", "name": "特攻", "vitamin": "リゾチウム", "power": "パワーレンズ", "place": "35番道路の池（水上）", "map": "https://archives.bulbagarden.net/wiki/File:Johto_Route_35_HGSS.png", "mons": [{"name": "コダック", "base": 1, "rate": "90%"}, {"name": "ゴルダック", "base": 2, "rate": "10%"}]}, "spd": {"key": "spd", "name": "特防", "vitamin": "キトサン", "power": "パワーバンド", "place": "40番水道（水上）", "map": "https://bulbapedia.bulbagarden.net/wiki/Johto_Route_40", "mons": [{"name": "メノクラゲ", "base": 1, "rate": "90%"}, {"name": "ドククラゲ", "base": 2, "rate": "10%"}]}, "spe": {"key": "spe", "name": "素早さ", "vitamin": "インドメタシン", "power": "パワーアンクル", "place": "フスベシティ（水上）", "map": "https://bulbapedia.bulbagarden.net/wiki/Blackthorn_City", "mons": [{"name": "コイキング", "base": 1, "rate": "100%"}]}};
+const STORE='hgss_safari_v12';
+const KEYS=Object.keys(CFG);
+
+function blank(){
+  const s={selected:'atk',stats:{}};
+  KEYS.forEach(k=>{
+    s.stats[k]={pokerus:true,power:true,vit:0,counts:{},events:[]};
+    CFG[k].mons.forEach((m,i)=>s.stats[k].counts[i]=0);
+  });
+  return s;
+}
+let STATE=blank();
+try{
+  const raw=localStorage.getItem(STORE);
+  if(raw){
+    const x=JSON.parse(raw);
+    if(x&&x.stats) STATE=x;
+  }
+}catch(e){}
+
+function save(){try{localStorage.setItem(STORE,JSON.stringify(STATE));}catch(e){}}
+function gain(k,i){
+  let g=Number(CFG[k].mons[i].base);
+  if(STATE.stats[k].power)g+=4;
+  if(STATE.stats[k].pokerus)g*=2;
+  return g;
+}
+function total(k){
+  return STATE.stats[k].vit*10+STATE.stats[k].events.reduce((a,e)=>a+Number(e.gain||0),0);
+}
+function selectStat(k){STATE.selected=k;save();}
+function settingChanged(k){
+  STATE.stats[k].pokerus=document.getElementById(k+'-pokerus').checked;
+  STATE.stats[k].power=document.getElementById(k+'-power').checked;
+  save();render(k);
+}
+function vitChanged(k){
+  STATE.stats[k].vit=Number(document.getElementById(k+'-vit').value);
+  save();render(k);
+}
+function changeCount(k,i,delta){
+  const s=STATE.stats[k];
+  if(delta>0){
+    const g=gain(k,i);
+    s.counts[i]=Number(s.counts[i]||0)+1;
+    s.events.push({i:i,gain:g});
+  }else{
+    if(Number(s.counts[i]||0)<=0)return;
+    for(let p=s.events.length-1;p>=0;p--){
+      if(s.events[p].i===i){
+        s.events.splice(p,1);
+        s.counts[i]=Number(s.counts[i]||0)-1;
+        break;
+      }
+    }
+  }
+  save();render(k);
+}
+function undoLast(k){
+  const s=STATE.stats[k];
+  const e=s.events.pop();
+  if(e){s.counts[e.i]=Math.max(0,Number(s.counts[e.i]||0)-1);save();render(k);}
+}
+function resetStat(k){
+  if(!confirm(CFG[k].name+'をリセットしますか？'))return;
+  STATE.stats[k]={pokerus:true,power:true,vit:0,counts:{},events:[]};
+  CFG[k].mons.forEach((m,i)=>STATE.stats[k].counts[i]=0);
+  save();render(k);
+}
+function render(k){
+  const s=STATE.stats[k],c=CFG[k],cur=total(k);
+  document.getElementById(k+'-total').textContent=cur;
+  document.getElementById(k+'-pokerus').checked=s.pokerus;
+  document.getElementById(k+'-power').checked=s.power;
+  document.getElementById(k+'-vit').value=String(s.vit);
+  document.getElementById(k+'-pokerus-txt').textContent=s.pokerus?'ON':'OFF';
+  document.getElementById(k+'-power-txt').textContent=s.power?'ON':'OFF';
+  document.getElementById(k+'-cond').innerHTML=
+    '<b>'+c.vitamin+'</b> '+(s.vit?s.vit+'個（+'+(s.vit*10)+'）':'未使用')+
+    ' ／ <b>ポケルス</b> '+(s.pokerus?'ON':'OFF')+
+    ' ／ <b>'+c.power+'</b> '+(s.power?'ON':'OFF');
+
+  c.mons.forEach((m,i)=>{
+    const cnt=Number(s.counts[i]||0);
+    const ev=s.events.filter(e=>e.i===i).reduce((a,e)=>a+Number(e.gain||0),0);
+    document.getElementById(k+'-count-'+i).textContent=cnt;
+    document.getElementById(k+'-gain-'+i).textContent=gain(k,i);
+    document.getElementById(k+'-earned-'+i).textContent='このポケモンから獲得：'+ev;
+  });
+  document.getElementById(k+'-status').textContent=
+    cur===252?'完成：252':(cur<252?'残り '+(252-cur):'252を '+(cur-252)+' 超過');
+}
+
+KEYS.forEach(render);
+document.getElementById('tab-atk').checked=true;
+</script>
+
+</body>
+</html>
