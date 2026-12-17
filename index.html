@@ -41,13 +41,21 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
 .count{min-height:68px;border-radius:14px;background:#f7f8fb;display:flex;flex-direction:column;align-items:center;justify-content:center}.count strong{font-size:28px}.count span{font-size:11px;color:var(--muted)}
 .earned{margin-top:7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}.actions button{min-height:50px;border-radius:11px;font-weight:850}.undo{background:#edf0f4}.reset{background:#f8e8e8;color:var(--red)}
 .status{text-align:center;font-weight:900;margin-top:10px}
-@media(max-width:420px){.toggles{grid-template-columns:1fr}.countrow{grid-template-columns:1fr 1.15fr 1fr}.minus,.plus{min-height:72px}}
+
+.goalbox{border-color:#cbdaf7;background:#fbfdff}
+.goalrow{display:flex;align-items:center;gap:10px}
+.target-input{width:130px;min-height:58px;border:2px solid var(--blue);border-radius:12px;background:#fff;padding:0 12px;font-size:28px;font-weight:950;text-align:center;color:var(--text)}
+.goalunit{font-size:16px;font-weight:850}.goalnote,.plan-tip{font-size:12px;color:var(--muted);line-height:1.5}.goalnote{margin-top:7px}
+.plan{margin-top:10px;border:2px solid #cbdaf7;border-radius:13px;background:var(--soft);padding:11px;line-height:1.55}
+.plan .big{font-size:18px;font-weight:950}.plan .step{margin-top:7px;font-size:15px;font-weight:850}.plan .warn{color:var(--red);font-weight:850}.plan .done{color:#167347;font-size:18px;font-weight:950}.plan-tip{margin-top:7px}
+
+@media(max-width:420px){.toggles{grid-template-columns:1fr}.target-input{width:120px}.countrow{grid-template-columns:1fr 1.15fr 1fr}.minus,.plus{min-height:72px}}
 </style>
 </head>
 <body>
 <main>
 <h1>HGSS 努力値カウンター Safari版</h1>
-<p class="intro">Safariで使う前提の簡易版。入力欄なし。倒したら「＋1匹」、間違えたら「−1」を押します。</p>
+<p class="intro">目標努力値を自由に設定すると、現在の記録から「何を何匹倒せばいいか」を自動計算します。倒したら＋1、間違えたら−1。</p>
 <input class="tabradio" type="radio" name="stat" id="tab-hp" value="hp" onchange="selectStat('hp')">
 <input class="tabradio" type="radio" name="stat" id="tab-atk" value="atk" checked onchange="selectStat('atk')">
 <input class="tabradio" type="radio" name="stat" id="tab-def" value="def" onchange="selectStat('def')">
@@ -70,11 +78,20 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
           <div class="eyebrow">選択中</div>
           <h2>HP</h2>
         </div>
-        <div class="ev"><span id="hp-total">0</span> / 252</div>
+        <div class="ev"><span id="hp-total">0</span> / <span id="hp-target-head">252</span></div>
+      </div>
+
+      <div class="box goalbox">
+        <h3>① 目標努力値</h3>
+        <div class="goalrow">
+          <input class="target-input" id="hp-target" type="number" inputmode="numeric" min="0" max="252" step="1" value="252" onchange="targetChanged('hp')">
+          <span class="goalunit">まで振る</span>
+        </div>
+        <div class="goalnote">0〜252で指定できます。例：4 / 36 / 100 / 200 / 252</div>
       </div>
 
       <div class="box">
-        <h3>条件</h3>
+        <h3>② 今の条件</h3>
         <div class="toggles">
           <label><input type="checkbox" id="hp-pokerus" checked onchange="settingChanged('hp')"><span>ポケルス</span><b id="hp-pokerus-txt">ON</b></label>
           <label><input type="checkbox" id="hp-power" checked onchange="settingChanged('hp')"><span>パワーウエイト</span><b id="hp-power-txt">ON</b></label>
@@ -84,14 +101,16 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
       </div>
 
       <div class="box">
-        <h3>どこで何を倒す？</h3>
+        <h3>③ 何をどのくらい倒せばいい？</h3>
         <div class="place"><b>ヤドンのいど B1F（水上）</b></div>
         <div class="targets"><b>倒す：</b>ヤドン</div>
+        <div class="plan" id="hp-plan" aria-live="polite"></div>
+        <div class="plan-tip">※ パワー系を付け外ししたら、上のON/OFFも切り替えてから「＋1匹」を押してください。</div>
         <a class="map" href="https://archives.bulbagarden.net/wiki/File:Slowpoke_Well_B1F_HGSS.png" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
       </div>
 
       <div class="box">
-        <h3>何を何匹倒した？</h3>
+        <h3>④ 実際に倒した数</h3>
         <div class="cond" id="hp-cond"></div>
         
         <div class="mon">
@@ -126,11 +145,20 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
           <div class="eyebrow">選択中</div>
           <h2>攻撃</h2>
         </div>
-        <div class="ev"><span id="atk-total">0</span> / 252</div>
+        <div class="ev"><span id="atk-total">0</span> / <span id="atk-target-head">252</span></div>
+      </div>
+
+      <div class="box goalbox">
+        <h3>① 目標努力値</h3>
+        <div class="goalrow">
+          <input class="target-input" id="atk-target" type="number" inputmode="numeric" min="0" max="252" step="1" value="252" onchange="targetChanged('atk')">
+          <span class="goalunit">まで振る</span>
+        </div>
+        <div class="goalnote">0〜252で指定できます。例：4 / 36 / 100 / 200 / 252</div>
       </div>
 
       <div class="box">
-        <h3>条件</h3>
+        <h3>② 今の条件</h3>
         <div class="toggles">
           <label><input type="checkbox" id="atk-pokerus" checked onchange="settingChanged('atk')"><span>ポケルス</span><b id="atk-pokerus-txt">ON</b></label>
           <label><input type="checkbox" id="atk-power" checked onchange="settingChanged('atk')"><span>パワーリスト</span><b id="atk-power-txt">ON</b></label>
@@ -140,14 +168,16 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
       </div>
 
       <div class="box">
-        <h3>どこで何を倒す？</h3>
+        <h3>③ 何をどのくらい倒せばいい？</h3>
         <div class="place"><b>42番道路（水上）</b></div>
         <div class="targets"><b>倒す：</b>トサキント / アズマオウ</div>
+        <div class="plan" id="atk-plan" aria-live="polite"></div>
+        <div class="plan-tip">※ パワー系を付け外ししたら、上のON/OFFも切り替えてから「＋1匹」を押してください。</div>
         <a class="map" href="https://archives.bulbagarden.net/wiki/File:Johto_Route_42_HGSS.png" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
       </div>
 
       <div class="box">
-        <h3>何を何匹倒した？</h3>
+        <h3>④ 実際に倒した数</h3>
         <div class="cond" id="atk-cond"></div>
         
         <div class="mon">
@@ -199,11 +229,20 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
           <div class="eyebrow">選択中</div>
           <h2>防御</h2>
         </div>
-        <div class="ev"><span id="def-total">0</span> / 252</div>
+        <div class="ev"><span id="def-total">0</span> / <span id="def-target-head">252</span></div>
+      </div>
+
+      <div class="box goalbox">
+        <h3>① 目標努力値</h3>
+        <div class="goalrow">
+          <input class="target-input" id="def-target" type="number" inputmode="numeric" min="0" max="252" step="1" value="252" onchange="targetChanged('def')">
+          <span class="goalunit">まで振る</span>
+        </div>
+        <div class="goalnote">0〜252で指定できます。例：4 / 36 / 100 / 200 / 252</div>
       </div>
 
       <div class="box">
-        <h3>条件</h3>
+        <h3>② 今の条件</h3>
         <div class="toggles">
           <label><input type="checkbox" id="def-pokerus" checked onchange="settingChanged('def')"><span>ポケルス</span><b id="def-pokerus-txt">ON</b></label>
           <label><input type="checkbox" id="def-power" checked onchange="settingChanged('def')"><span>パワーベルト</span><b id="def-power-txt">ON</b></label>
@@ -213,14 +252,16 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
       </div>
 
       <div class="box">
-        <h3>どこで何を倒す？</h3>
+        <h3>③ 何をどのくらい倒せばいい？</h3>
         <div class="place"><b>くらやみのほらあな（31番道路側）</b></div>
         <div class="targets"><b>倒す：</b>イシツブテ</div>
+        <div class="plan" id="def-plan" aria-live="polite"></div>
+        <div class="plan-tip">※ パワー系を付け外ししたら、上のON/OFFも切り替えてから「＋1匹」を押してください。</div>
         <a class="map" href="https://bulbapedia.bulbagarden.net/wiki/Dark_Cave" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
       </div>
 
       <div class="box">
-        <h3>何を何匹倒した？</h3>
+        <h3>④ 実際に倒した数</h3>
         <div class="cond" id="def-cond"></div>
         
         <div class="mon">
@@ -255,11 +296,20 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
           <div class="eyebrow">選択中</div>
           <h2>特攻</h2>
         </div>
-        <div class="ev"><span id="spa-total">0</span> / 252</div>
+        <div class="ev"><span id="spa-total">0</span> / <span id="spa-target-head">252</span></div>
+      </div>
+
+      <div class="box goalbox">
+        <h3>① 目標努力値</h3>
+        <div class="goalrow">
+          <input class="target-input" id="spa-target" type="number" inputmode="numeric" min="0" max="252" step="1" value="252" onchange="targetChanged('spa')">
+          <span class="goalunit">まで振る</span>
+        </div>
+        <div class="goalnote">0〜252で指定できます。例：4 / 36 / 100 / 200 / 252</div>
       </div>
 
       <div class="box">
-        <h3>条件</h3>
+        <h3>② 今の条件</h3>
         <div class="toggles">
           <label><input type="checkbox" id="spa-pokerus" checked onchange="settingChanged('spa')"><span>ポケルス</span><b id="spa-pokerus-txt">ON</b></label>
           <label><input type="checkbox" id="spa-power" checked onchange="settingChanged('spa')"><span>パワーレンズ</span><b id="spa-power-txt">ON</b></label>
@@ -269,14 +319,16 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
       </div>
 
       <div class="box">
-        <h3>どこで何を倒す？</h3>
+        <h3>③ 何をどのくらい倒せばいい？</h3>
         <div class="place"><b>35番道路の池（水上）</b></div>
         <div class="targets"><b>倒す：</b>コダック / ゴルダック</div>
+        <div class="plan" id="spa-plan" aria-live="polite"></div>
+        <div class="plan-tip">※ パワー系を付け外ししたら、上のON/OFFも切り替えてから「＋1匹」を押してください。</div>
         <a class="map" href="https://archives.bulbagarden.net/wiki/File:Johto_Route_35_HGSS.png" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
       </div>
 
       <div class="box">
-        <h3>何を何匹倒した？</h3>
+        <h3>④ 実際に倒した数</h3>
         <div class="cond" id="spa-cond"></div>
         
         <div class="mon">
@@ -328,11 +380,20 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
           <div class="eyebrow">選択中</div>
           <h2>特防</h2>
         </div>
-        <div class="ev"><span id="spd-total">0</span> / 252</div>
+        <div class="ev"><span id="spd-total">0</span> / <span id="spd-target-head">252</span></div>
+      </div>
+
+      <div class="box goalbox">
+        <h3>① 目標努力値</h3>
+        <div class="goalrow">
+          <input class="target-input" id="spd-target" type="number" inputmode="numeric" min="0" max="252" step="1" value="252" onchange="targetChanged('spd')">
+          <span class="goalunit">まで振る</span>
+        </div>
+        <div class="goalnote">0〜252で指定できます。例：4 / 36 / 100 / 200 / 252</div>
       </div>
 
       <div class="box">
-        <h3>条件</h3>
+        <h3>② 今の条件</h3>
         <div class="toggles">
           <label><input type="checkbox" id="spd-pokerus" checked onchange="settingChanged('spd')"><span>ポケルス</span><b id="spd-pokerus-txt">ON</b></label>
           <label><input type="checkbox" id="spd-power" checked onchange="settingChanged('spd')"><span>パワーバンド</span><b id="spd-power-txt">ON</b></label>
@@ -342,14 +403,16 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
       </div>
 
       <div class="box">
-        <h3>どこで何を倒す？</h3>
+        <h3>③ 何をどのくらい倒せばいい？</h3>
         <div class="place"><b>40番水道（水上）</b></div>
         <div class="targets"><b>倒す：</b>メノクラゲ / ドククラゲ</div>
+        <div class="plan" id="spd-plan" aria-live="polite"></div>
+        <div class="plan-tip">※ パワー系を付け外ししたら、上のON/OFFも切り替えてから「＋1匹」を押してください。</div>
         <a class="map" href="https://bulbapedia.bulbagarden.net/wiki/Johto_Route_40" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
       </div>
 
       <div class="box">
-        <h3>何を何匹倒した？</h3>
+        <h3>④ 実際に倒した数</h3>
         <div class="cond" id="spd-cond"></div>
         
         <div class="mon">
@@ -401,11 +464,20 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
           <div class="eyebrow">選択中</div>
           <h2>素早さ</h2>
         </div>
-        <div class="ev"><span id="spe-total">0</span> / 252</div>
+        <div class="ev"><span id="spe-total">0</span> / <span id="spe-target-head">252</span></div>
+      </div>
+
+      <div class="box goalbox">
+        <h3>① 目標努力値</h3>
+        <div class="goalrow">
+          <input class="target-input" id="spe-target" type="number" inputmode="numeric" min="0" max="252" step="1" value="252" onchange="targetChanged('spe')">
+          <span class="goalunit">まで振る</span>
+        </div>
+        <div class="goalnote">0〜252で指定できます。例：4 / 36 / 100 / 200 / 252</div>
       </div>
 
       <div class="box">
-        <h3>条件</h3>
+        <h3>② 今の条件</h3>
         <div class="toggles">
           <label><input type="checkbox" id="spe-pokerus" checked onchange="settingChanged('spe')"><span>ポケルス</span><b id="spe-pokerus-txt">ON</b></label>
           <label><input type="checkbox" id="spe-power" checked onchange="settingChanged('spe')"><span>パワーアンクル</span><b id="spe-power-txt">ON</b></label>
@@ -415,14 +487,16 @@ button{appearance:none;-webkit-appearance:none;border:0;font-family:inherit;touc
       </div>
 
       <div class="box">
-        <h3>どこで何を倒す？</h3>
+        <h3>③ 何をどのくらい倒せばいい？</h3>
         <div class="place"><b>フスベシティ（水上）</b></div>
         <div class="targets"><b>倒す：</b>コイキング</div>
+        <div class="plan" id="spe-plan" aria-live="polite"></div>
+        <div class="plan-tip">※ パワー系を付け外ししたら、上のON/OFFも切り替えてから「＋1匹」を押してください。</div>
         <a class="map" href="https://bulbapedia.bulbagarden.net/wiki/Blackthorn_City" target="_blank" rel="noopener">実際のHGSSマップを開く</a>
       </div>
 
       <div class="box">
-        <h3>何を何匹倒した？</h3>
+        <h3>④ 実際に倒した数</h3>
         <div class="cond" id="spe-cond"></div>
         
         <div class="mon">
@@ -461,7 +535,7 @@ const KEYS=Object.keys(CFG);
 function blank(){
   const s={selected:'atk',stats:{}};
   KEYS.forEach(k=>{
-    s.stats[k]={pokerus:true,power:true,vit:0,counts:{},events:[]};
+    s.stats[k]={pokerus:true,power:true,vit:0,target:252,counts:{},events:[]};
     CFG[k].mons.forEach((m,i)=>s.stats[k].counts[i]=0);
   });
   return s;
@@ -471,17 +545,28 @@ try{
   const raw=localStorage.getItem(STORE);
   if(raw){
     const x=JSON.parse(raw);
-    if(x&&x.stats) STATE=x;
+    if(x&&x.stats){
+      STATE=x;
+      KEYS.forEach(k=>{
+        if(!STATE.stats[k]) return;
+        if(!Number.isFinite(Number(STATE.stats[k].target))) STATE.stats[k].target=252;
+        STATE.stats[k].target=Math.max(0,Math.min(252,Math.round(Number(STATE.stats[k].target))));
+        if(!STATE.stats[k].counts) STATE.stats[k].counts={};
+        if(!Array.isArray(STATE.stats[k].events)) STATE.stats[k].events=[];
+        CFG[k].mons.forEach((m,i)=>{if(!Number.isFinite(Number(STATE.stats[k].counts[i]))) STATE.stats[k].counts[i]=0;});
+      });
+    }
   }
 }catch(e){}
 
 function save(){try{localStorage.setItem(STORE,JSON.stringify(STATE));}catch(e){}}
-function gain(k,i){
+function gainFor(k,i,powerOn){
   let g=Number(CFG[k].mons[i].base);
-  if(STATE.stats[k].power)g+=4;
+  if(powerOn)g+=4;
   if(STATE.stats[k].pokerus)g*=2;
   return g;
 }
+function gain(k,i){return gainFor(k,i,STATE.stats[k].power);}
 function total(k){
   return STATE.stats[k].vit*10+STATE.stats[k].events.reduce((a,e)=>a+Number(e.gain||0),0);
 }
@@ -493,6 +578,15 @@ function settingChanged(k){
 }
 function vitChanged(k){
   STATE.stats[k].vit=Number(document.getElementById(k+'-vit').value);
+  save();render(k);
+}
+function targetChanged(k){
+  const el=document.getElementById(k+'-target');
+  let v=Math.round(Number(el.value));
+  if(!Number.isFinite(v))v=252;
+  v=Math.max(0,Math.min(252,v));
+  el.value=String(v);
+  STATE.stats[k].target=v;
   save();render(k);
 }
 function changeCount(k,i,delta){
@@ -520,36 +614,66 @@ function undoLast(k){
 }
 function resetStat(k){
   if(!confirm(CFG[k].name+'をリセットしますか？'))return;
-  STATE.stats[k]={pokerus:true,power:true,vit:0,counts:{},events:[]};
+  const keepTarget=STATE.stats[k].target;
+  STATE.stats[k]={pokerus:true,power:true,vit:0,target:keepTarget,counts:{},events:[]};
   CFG[k].mons.forEach((m,i)=>STATE.stats[k].counts[i]=0);
   save();render(k);
 }
+function exactPlan(k,remaining){
+  const st=STATE.stats[k],c=CFG[k],i=0,mon=c.mons[i];
+  const onGain=gainFor(k,i,true),offGain=gainFor(k,i,false);
+  let best=null;
+  for(let on=0;on<=Math.ceil(remaining/onGain)+1;on++){
+    const rest=remaining-on*onGain;
+    if(rest<0)break;
+    if(rest%offGain!==0)continue;
+    const off=rest/offGain,kills=on+off;
+    const switches=(on>0&&off>0)?1:0;
+    const currentPenalty=st.power?off:on;
+    const score=kills*1000+switches*20+currentPenalty;
+    if(!best||score<best.score)best={on,off,kills,score,onGain,offGain,mon:mon.name};
+  }
+  return best;
+}
+function renderPlan(k){
+  const st=STATE.stats[k],c=CFG[k],cur=total(k),target=st.target,rem=target-cur;
+  const box=document.getElementById(k+'-plan');
+  if(rem===0){box.innerHTML='<div class="done">目標 '+target+' に到達しています。</div>';return;}
+  if(rem<0){box.innerHTML='<div class="warn">目標を '+(-rem)+' 超えています。</div><div>戦闘では下げられないため、必要なら努力値を下げるきのみ等で調整してください。</div>';return;}
+  const p=exactPlan(k,rem);
+  if(!p){
+    box.innerHTML='<div class="big">現在 '+cur+' → 目標 '+target+'（残り '+rem+'）</div><div class="warn">今のポケルス条件では、この残り量を戦闘だけでぴったり作れません。</div><div>ポケルスON中は獲得量が2倍になるため、奇数分だけ残っている場合はぴったり止められません。</div>';
+    return;
+  }
+  const steps=[];
+  if(p.on>0)steps.push(c.power+' <b>ON</b>で <b>'+p.mon+' '+p.on+'匹</b>（1匹 +'+p.onGain+'）');
+  if(p.off>0)steps.push(c.power+' <b>OFF</b>で <b>'+p.mon+' '+p.off+'匹</b>（1匹 +'+p.offGain+'）');
+  box.innerHTML='<div class="big">現在 '+cur+' → 目標 '+target+'（残り '+rem+'）</div>'+steps.map((x,i)=>'<div class="step">'+(i+1)+'. '+x+'</div>').join('')+'<div class="step">＝ 合計 <b>'+p.kills+'匹</b>で目標ぴったり</div>'+(c.mons.length>1?'<div class="sub">※ '+c.mons.slice(1).map(m=>m.name).join(' / ')+'が出たら、そのポケモンの「＋1匹」を押せば残り手順を自動再計算します。</div>':'');
+}
 function render(k){
-  const s=STATE.stats[k],c=CFG[k],cur=total(k);
+  const st=STATE.stats[k],c=CFG[k],cur=total(k),target=st.target,rem=target-cur;
   document.getElementById(k+'-total').textContent=cur;
-  document.getElementById(k+'-pokerus').checked=s.pokerus;
-  document.getElementById(k+'-power').checked=s.power;
-  document.getElementById(k+'-vit').value=String(s.vit);
-  document.getElementById(k+'-pokerus-txt').textContent=s.pokerus?'ON':'OFF';
-  document.getElementById(k+'-power-txt').textContent=s.power?'ON':'OFF';
-  document.getElementById(k+'-cond').innerHTML=
-    '<b>'+c.vitamin+'</b> '+(s.vit?s.vit+'個（+'+(s.vit*10)+'）':'未使用')+
-    ' ／ <b>ポケルス</b> '+(s.pokerus?'ON':'OFF')+
-    ' ／ <b>'+c.power+'</b> '+(s.power?'ON':'OFF');
-
+  document.getElementById(k+'-target-head').textContent=target;
+  document.getElementById(k+'-target').value=String(target);
+  document.getElementById(k+'-pokerus').checked=st.pokerus;
+  document.getElementById(k+'-power').checked=st.power;
+  document.getElementById(k+'-vit').value=String(st.vit);
+  document.getElementById(k+'-pokerus-txt').textContent=st.pokerus?'ON':'OFF';
+  document.getElementById(k+'-power-txt').textContent=st.power?'ON':'OFF';
+  document.getElementById(k+'-cond').innerHTML='<b>目標</b> '+target+' ／ <b>'+c.vitamin+'</b> '+(st.vit?st.vit+'個（+'+(st.vit*10)+'）':'未使用')+' ／ <b>ポケルス</b> '+(st.pokerus?'ON':'OFF')+' ／ <b>'+c.power+'</b> '+(st.power?'ON':'OFF');
   c.mons.forEach((m,i)=>{
-    const cnt=Number(s.counts[i]||0);
-    const ev=s.events.filter(e=>e.i===i).reduce((a,e)=>a+Number(e.gain||0),0);
+    const cnt=Number(st.counts[i]||0);
+    const ev=st.events.filter(e=>e.i===i).reduce((a,e)=>a+Number(e.gain||0),0);
     document.getElementById(k+'-count-'+i).textContent=cnt;
     document.getElementById(k+'-gain-'+i).textContent=gain(k,i);
     document.getElementById(k+'-earned-'+i).textContent='このポケモンから獲得：'+ev;
   });
-  document.getElementById(k+'-status').textContent=
-    cur===252?'完成：252':(cur<252?'残り '+(252-cur):'252を '+(cur-252)+' 超過');
+  document.getElementById(k+'-status').textContent=rem===0?'目標 '+target+' に到達':(rem>0?'目標まで残り '+rem:'目標を '+(-rem)+' 超過');
+  renderPlan(k);
 }
 
 KEYS.forEach(render);
-document.getElementById('tab-atk').checked=true;
+document.getElementById('tab-'+(KEYS.includes(STATE.selected)?STATE.selected:'atk')).checked=true;
 </script>
 
 </body>
